@@ -1,26 +1,321 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+/* ==========================================================================
+   設計 token（淺色／深色各自選定，不是自動反轉）
+   ========================================================================== */
+.viz-root {
+  color-scheme: light;
+
+  /* 版面 */
+  --page: #f4f5f8;
+  --page-glow: rgba(59, 91, 219, 0.06);
+  --surface-1: #ffffff; /* 卡片 */
+  --surface-2: #f6f7f9; /* 卡片內的小區塊 */
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --border: #e6e8ee;
+  --border-strong: #d4d8e1;
+  --grid: #eceef2; /* 圖表格線、表格分隔線 */
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 4px 12px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 16px 32px -8px rgba(16, 24, 40, 0.14);
+
+  /* 文字 */
+  --text-primary: #111827;
+  --text-secondary: #5b6474;
+  --text-tertiary: #8b93a3;
+
+  /* 品牌與互動 */
+  --accent: #3b5bdb;
+  --accent-hover: #2f4bc0;
+  --accent-soft: rgba(59, 91, 219, 0.1);
+  --accent-ring: rgba(59, 91, 219, 0.35);
+
+  /* 資料色（圖表序列） */
+  --series-1: #257de0;
+
+  /* 台股慣例：漲紅、跌綠 */
+  --up: #d92d2e;
+  --down: #0f7a2a;
+  --up-soft: rgba(217, 45, 46, 0.1);
+  --down-soft: rgba(15, 122, 42, 0.1);
+  /* 錯誤訊息用琥珀色，避免和漲紅跌綠混淆 */
+  --error: #b45309;
+  --error-soft: rgba(180, 83, 9, 0.1);
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  .viz-root {
+    color-scheme: dark;
+
+    --page: #0a0d14;
+    --page-glow: rgba(99, 132, 255, 0.08);
+    --surface-1: #121722;
+    --surface-2: #19202d;
+    --surface-glass: rgba(14, 18, 27, 0.78);
+    --border: #222a38;
+    --border-strong: #2e3849;
+    --grid: #232b39;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 20px 40px -12px rgba(0, 0, 0, 0.6);
+
+    --text-primary: #eef1f6;
+    --text-secondary: #a3acbb;
+    --text-tertiary: #6f7a8c;
+
+    --accent: #7b93ff;
+    --accent-hover: #93a7ff;
+    --accent-soft: rgba(123, 147, 255, 0.14);
+    --accent-ring: rgba(123, 147, 255, 0.4);
+
+    --series-1: #4c9bf0;
+
+    --up: #f26b6c;
+    --down: #3cc25a;
+    --up-soft: rgba(242, 107, 108, 0.14);
+    --down-soft: rgba(60, 194, 90, 0.14);
+    --error: #f59e0b;
+    --error-soft: rgba(245, 158, 11, 0.14);
   }
 }
 
+/* ==========================================================================
+   基礎
+   ========================================================================== */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(1200px 480px at 50% -120px, var(--page-glow), transparent 70%),
+    var(--page);
+  color: var(--text-primary);
+  font-family:
+    var(--font-geist-sans), "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* ==========================================================================
+   共用元件樣式
+   ========================================================================== */
+@layer components {
+  /* 卡片 */
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-pad {
+    padding: 1.5rem;
+  }
+  @media (min-width: 768px) {
+    .card-pad {
+      padding: 1.75rem;
+    }
+  }
+  .card-interactive {
+    transition:
+      box-shadow 0.2s ease,
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+  .card-interactive:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+
+  /* 卡片內的小數據格 */
+  .tile {
+    background: var(--surface-2);
+    border-radius: 0.75rem;
+    padding: 0.75rem 0.875rem;
+  }
+
+  /* 區塊標題：英文小標 + 中文標題 */
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .section-title {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+  .meta {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+  }
+
+  /* 數字 */
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* 輸入框 */
+  .input {
+    width: 100%;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.875rem 0.55rem 2.25rem;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    outline: none;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .input::placeholder {
+    color: var(--text-tertiary);
+  }
+  .input:hover {
+    border-color: var(--border-strong);
+  }
+  .input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  /* 按鈕 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 0.625rem;
+    padding: 0.45rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    border-color: var(--border-strong);
+  }
+
+  /* 分段切換（時間區間） */
+  .seg {
+    display: inline-flex;
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    border-radius: 0.75rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .seg-item {
+    border-radius: 0.5625rem;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+  .seg-item:hover {
+    color: var(--text-primary);
+  }
+  .seg-item[aria-pressed="true"] {
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+  .seg-item:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  /* 漲跌標籤 */
+  .chg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .chg-up {
+    background: var(--up-soft);
+    color: var(--up);
+  }
+  .chg-down {
+    background: var(--down-soft);
+    color: var(--down);
+  }
+  .chg-flat {
+    background: var(--surface-2);
+    color: var(--text-secondary);
+  }
+
+  /* 提示訊息 */
+  .notice-error {
+    border-radius: 0.75rem;
+    background: var(--error-soft);
+    color: var(--error);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  /* 骨架載入 */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: 0.5rem;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-interactive,
+  .card-interactive:hover {
+    transform: none;
+    transition: none;
+  }
+  .skeleton {
+    animation: none;
+  }
 }
